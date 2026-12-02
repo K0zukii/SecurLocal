@@ -2,48 +2,71 @@
 #include <fstream>
 #include <filesystem>
 #include <string>
+#include <array>
+#include <vector>
 
-int main()
+struct Findings
 {
+    std::filesystem::path filePath;
+    std::size_t lineNumber{};
+    std::string detectionType{};
+    std::string severity{};
+};
+
+int main(int argc, char *argv[])
+{
+    std::vector<Findings>();
+    std::array<std::string, 5> wordLists = {"password", "api_key", "secret", "token", "private_key"};
+
     bool findMdp{};
-    try
+    if (argc == 2)
     {
-        for (const auto &file : std::filesystem::recursive_directory_iterator("C:\\", std::filesystem::directory_options::skip_permission_denied))
+        std::cout << "on est bien rentre dans le if pour commence la recherche! " << std::endl;
+        try
         {
-            if (file.is_regular_file() && file.path().extension() == ".txt")
+            for (const auto &file : std::filesystem::recursive_directory_iterator(argv[1], std::filesystem::directory_options::skip_permission_denied))
             {
-                std::ifstream fichier(file.path());
-
-                if (!fichier.is_open())
+                if (file.is_regular_file() && file.path().extension() == ".txt")
                 {
-                    std::cerr << "Error, could not open the file." << std::endl;
-                    continue;
-                }
+                    std::ifstream fichier(file.path());
 
-                std::string line{};
-                while (std::getline(fichier, line))
-                {
-                    if (line.find("mdp1:") != std::string::npos)
+                    if (!fichier.is_open())
                     {
-                        findMdp = true;
+                        std::cerr << "Error, could not open the file." << std::endl;
+                        continue;
+                    }
 
-                        std::cout << line << std::endl;
+                    std::string line{};
+                    while (std::getline(fichier, line))
+                    {
+                        for (std::string_view words : wordLists)
+                        {
+                            if (line.find(words) != std::string::npos)
+                            {
+                                findMdp = true;
+
+                                std::cout << line << std::endl;
+                            }
+                        }
                     }
                 }
-
-                fichier.close();
             }
+        }
+
+        catch (const std::exception &error)
+        {
+            std::cerr << "Error: " << error.what() << std::endl;
+        }
+
+        catch (...)
+        {
+            std::cerr << "Unknown Exception." << std::endl;
         }
     }
 
-    catch (const std::exception &error)
+    else
     {
-        std::cerr << "Error: " << error.what() << std::endl;
-    }
-
-    catch (...)
-    {
-        std::cerr << "Unknown Exception." << std::endl;
+        std::cerr << "No argument was given, you need to execute the program with the path you want to explore! " << std::endl;
     }
 
     if (!findMdp)
